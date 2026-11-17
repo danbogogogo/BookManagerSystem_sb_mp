@@ -1,0 +1,61 @@
+package com.spring.controller;
+
+
+import com.spring.Service.BookService;
+import com.spring.pojo.Book;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@Tag(name = "图书管理")
+@RestController
+@RequestMapping("/book")
+@Validated
+public class BookController {
+    //con不用抛异常,异常全部让service抛出
+
+    @Autowired
+    private BookService bookService;
+
+    @Operation(summary = "新增图书")
+    @PostMapping
+    public Result  addBook(@RequestBody @Valid Book book) {
+        bookService.addBook(book);
+        return Result.ok(book.getId());
+
+    }
+
+    @Operation(summary = "删除图书")
+    @DeleteMapping
+    public Result deleteBook(@RequestParam @NotBlank(message = "id不能为空") String id) {
+        bookService.removeBook(id);
+            return Result.ok();
+
+    }
+
+    @Operation(summary = "修改图书")
+    @PutMapping
+    public Result updateBook(@RequestBody @Valid Book book) {
+        bookService.updateBook(book);
+            return Result.ok();
+
+    }
+
+    @Operation(summary = "根据ID查询图书")
+    @GetMapping("/{id}")
+    public Result<Book> getBookById(@PathVariable @NotBlank(message = "id不能为空") String id) {
+        return Result.ok(bookService.getBookById(id));   // service 内不存在会抛异常
+    }
+    @Operation(summary = "查询图书列表")
+    @GetMapping("/list")
+    public Result<List<Book>> list() {
+        return Result.ok(bookService.list());
+    }
+
+}

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>图书管理系统</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<!-- ==================== 登录页 ==================== -->
+<div id="login-view" class="hidden">
+    <form id="login-form" class="card login-card" autocomplete="on">
+        <h1>图书管理系统</h1>
+        <p class="subtitle">请使用用户 ID 和密码登录</p>
+
+        <label class="field">
+            <span>用户 ID</span>
+            <input id="login-userId" name="userId" type="text" placeholder="例如 1001" autocomplete="username" required>
+        </label>
+
+        <label class="field">
+            <span>密码</span>
+            <input id="login-password" name="password" type="password" placeholder="请输入密码" autocomplete="current-password" required>
+        </label>
+
+        <button type="submit" class="btn btn-primary btn-block">登 录</button>
+        <p id="login-error" class="error"></p>
+
+        <button type="button" id="login-check-btn" class="btn btn-block">检测后端连接</button>
+        <p id="login-check" class="check-result"></p>
+    </form>
+</div>
+
+<!-- ==================== 主界面 ==================== -->
+<div id="app-view" class="hidden">
+    <header class="topbar">
+        <div class="topbar-title">📚 图书管理系统</div>
+        <div class="topbar-right">
+            <span id="current-user" class="current-user"></span>
+            <button id="logout-btn" class="btn btn-ghost">退出登录</button>
+        </div>
+    </header>
+
+    <nav class="tabs">
+        <button class="tab active" data-tab="books">图书管理</button>
+        <button class="tab" data-tab="users">用户管理</button>
+        <button class="tab" data-tab="mine">我的借阅</button>
+        <button class="tab" data-tab="checks">后端自检</button>
+    </nav>
+
+    <main class="content">
+
+        <!-- ---------- 图书管理 ---------- -->
+        <section id="tab-books" class="tab-panel">
+            <div class="toolbar">
+                <input id="book-search" type="search" placeholder="按书名或作者筛选…">
+                <div class="toolbar-actions">
+                    <button id="book-refresh" class="btn">刷新</button>
+                    <button id="book-add-btn" class="btn btn-primary">＋ 新增图书</button>
+                </div>
+            </div>
+
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>书名</th>
+                    <th>作者</th>
+                    <th>分类</th>
+                    <th>状态</th>
+                    <th>借阅人</th>
+                    <th class="col-ops">操作</th>
+                </tr>
+                </thead>
+                <tbody id="book-tbody">
+                <tr><td colspan="6" class="empty">加载中…</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- ---------- 用户管理 ---------- -->
+        <section id="tab-users" class="tab-panel hidden">
+            <div class="toolbar">
+                <input id="user-search" type="search" placeholder="按姓名或手机号筛选…">
+                <div class="toolbar-actions">
+                    <button id="user-refresh" class="btn">刷新</button>
+                    <button id="user-add-btn" class="btn btn-primary">＋ 新增用户</button>
+                </div>
+            </div>
+
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>用户 ID</th>
+                    <th>姓名</th>
+                    <th>手机号</th>
+                    <th>年龄</th>
+                    <th>在借数量</th>
+                    <th class="col-ops">操作</th>
+                </tr>
+                </thead>
+                <tbody id="user-tbody">
+                <tr><td colspan="6" class="empty">加载中…</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- ---------- 我的借阅 ---------- -->
+        <section id="tab-mine" class="tab-panel hidden">
+            <div class="toolbar">
+                <span class="toolbar-tip">这里只显示当前账号尚未归还的图书</span>
+                <div class="toolbar-actions">
+                    <button id="mine-refresh" class="btn">刷新</button>
+                </div>
+            </div>
+
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>书名</th>
+                    <th>作者</th>
+                    <th>分类</th>
+                    <th class="col-ops">操作</th>
+                </tr>
+                </thead>
+                <tbody id="mine-tbody">
+                <tr><td colspan="4" class="empty">加载中…</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- ---------- 后端自检 ---------- -->
+        <section id="tab-checks" class="tab-panel hidden">
+            <div class="toolbar">
+                <span class="toolbar-tip">会真实走一遍增删改借还，跑完自动清理临时数据</span>
+                <div class="toolbar-actions">
+                    <button id="check-btn" class="btn btn-primary">开始自检</button>
+                </div>
+            </div>
+
+            <p id="check-summary" class="check-summary">还没开始自检</p>
+
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>检查项</th>
+                    <th>结果</th>
+                    <th>说明</th>
+                </tr>
+                </thead>
+                <tbody id="check-tbody">
+                <tr><td colspan="3" class="empty">还没开始自检</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+    </main>
+</div>
+
+<!-- ==================== 图书弹窗 ==================== -->
+<div id="book-dialog" class="dialog hidden">
+    <div class="dialog-box">
+        <h2 id="book-dialog-title">新增图书</h2>
+
+        <label class="field">
+            <span>书名 <em>*</em></span>
+            <input id="book-name" type="text" maxlength="50" placeholder="例如 Java核心技术卷I">
+        </label>
+        <label class="field">
+            <span>作者 <em>*</em></span>
+            <input id="book-author" type="text" placeholder="例如 霍斯特曼">
+        </label>
+        <label class="field">
+            <span>分类 <em>*</em></span>
+            <input id="book-variety" type="text" placeholder="例如 计算机">
+        </label>
+
+        <p id="book-dialog-error" class="error"></p>
+        <div class="dialog-actions">
+            <button id="book-cancel" class="btn">取消</button>
+            <button id="book-save" class="btn btn-primary">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== 用户弹窗 ==================== -->
+<div id="user-dialog" class="dialog hidden">
+    <div class="dialog-box">
+        <h2 id="user-dialog-title">新增用户</h2>
+
+        <label class="field">
+            <span>姓名 <em>*</em></span>
+            <input id="user-name" type="text" maxlength="50" placeholder="例如 张三">
+        </label>
+        <label class="field">
+            <span>手机号 <em>*</em></span>
+            <input id="user-phone" type="text" maxlength="11" placeholder="11 位手机号">
+        </label>
+        <label class="field" id="user-password-row">
+            <span>密码 <em>*</em></span>
+            <input id="user-password" type="text" maxlength="32" placeholder="6-32 位">
+        </label>
+
+        <p id="user-dialog-error" class="error"></p>
+        <div class="dialog-actions">
+            <button id="user-cancel" class="btn">取消</button>
+            <button id="user-save" class="btn btn-primary">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== 轻提示 ==================== -->
+<div id="toast" class="toast hidden"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

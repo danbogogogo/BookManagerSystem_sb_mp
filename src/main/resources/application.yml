@@ -1,0 +1,19 @@
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/mybatis_pra?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+    username: root
+    password: 123456
+  # 前端页面放在 src/main/resources/static 下，访问 http://localhost:8080/ 即可
+  # 开发期间关闭静态资源缓存，否则「改了 html/js，刷新页面没变化」
+  web:
+    resources:
+      cache:
+        period: 0s
+sa-token:
+  token-name: satoken          # token 的名字（也是前端请求时要带的 header 名）
+  timeout: 2592000             # token 有效期，单位秒，这里 30 天
+  active-timeout: -1           # 不设置"多久无操作就过期"
+  is-concurrent: true          # 允许同一账号多端登录
+  is-share: true               # 多端登录共享同一个 token
+  token-style: uuid            # token 风格

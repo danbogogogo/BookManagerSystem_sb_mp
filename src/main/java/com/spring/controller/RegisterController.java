@@ -27,12 +27,7 @@ public class RegisterController {
     @Operation(summary = "用户登录，成功返回 token（后续请求放到 satoken 请求头里）")
     @PostMapping("/doLogin")
     public Result<String> doLogin(@RequestParam String userId, @RequestParam String password) {
-        User user = userService.getById(userId);
-        // 用户不存在和密码错误返回同一句提示，避免被用来探测账号是否存在
-        if (user == null || user.getPassword() == null || !user.getPassword().equals(password)) {
-            throw new BusinessException("账号或密码错误");
-        }
-        StpUtil.login(userId);
+        userService.login(userId,password);
         return Result.ok(StpUtil.getTokenValue());
     }
 

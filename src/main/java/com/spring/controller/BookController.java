@@ -1,6 +1,7 @@
 package com.spring.controller;
 
 
+import cn.dev33.satoken.annotation.SaCheckRole;
 import com.spring.Service.BookService;
 import com.spring.pojo.Book;
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,6 +24,8 @@ public class BookController {
     @Autowired
     private BookService bookService;
 
+
+     @SaCheckRole("admin")
     @Operation(summary = "新增图书")
     @PostMapping
     public Result  addBook(@RequestBody @Valid Book book) {
@@ -30,7 +33,7 @@ public class BookController {
         return Result.ok(book.getId());
 
     }
-
+    @SaCheckRole("admin")
     @Operation(summary = "删除图书")
     @DeleteMapping
     public Result deleteBook(@RequestParam @NotBlank(message = "id不能为空") String id) {
@@ -38,7 +41,7 @@ public class BookController {
             return Result.ok();
 
     }
-
+    @SaCheckRole("admin")
     @Operation(summary = "修改图书")
     @PutMapping
     public Result updateBook(@RequestBody @Valid Book book) {
@@ -46,7 +49,7 @@ public class BookController {
             return Result.ok();
 
     }
-
+//还没实现比如用户也有删除/修改权限但是范围跟admin不一样的时候怎么操作
     @Operation(summary = "根据ID查询图书")
     @GetMapping("/{id}")
     public Result<Book> getBookById(@PathVariable @NotBlank(message = "id不能为空") String id) {

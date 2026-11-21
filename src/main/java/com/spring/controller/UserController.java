@@ -1,6 +1,10 @@
 package com.spring.controller;
 
+import cn.dev33.satoken.annotation.SaCheckRole;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.spring.Service.UserService;
+import com.spring.mapper.UserMapper;
 import com.spring.pojo.User;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -11,7 +15,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-
+//con就是接受请求,执行service方法,返回响应(有必要的时候要校验)
 @Tag(name = "用户管理")
 @Validated
 @RestController
@@ -22,6 +26,7 @@ public class UserController {
     private UserService userService;
 
 
+    @SaCheckRole("admin")
    @Operation(summary = "新增用户")
    @PostMapping
    public Result<String> addUser(@RequestBody @Valid User user){
@@ -31,7 +36,7 @@ public class UserController {
 
 
    }
-
+    @SaCheckRole("admin")
    @Operation(summary = "删除用户")
    @DeleteMapping
     public Result removeUser(@RequestParam  @NotBlank String id){
@@ -39,7 +44,7 @@ public class UserController {
        return Result.ok();
    }
 
-
+    @SaCheckRole("admin")
    @Operation(summary = "修改用户")
    @PutMapping
     public Result updateUser(@RequestBody @Valid User user){
@@ -58,8 +63,18 @@ public class UserController {
         return Result.ok(userService.list());
     }
 
-   // @RequestMapping("/{pageSize}/{currentPage}")
- //  public Result
+
+
+  @GetMapping("/page")
+  //要直接访问哪个对象-再url里面填入数据
+  //要传值
+  public
+  Result<List <com.spring.pojo.User>> queryByPage(@RequestParam(defaultValue ="1") int pageSize,
+                                                  @RequestParam(defaultValue ="1") int currentPage,
+                                                  @RequestParam Integer age){
+
+      return Result.ok(userService.queryByPage(pageSize,currentPage,age));
+  }
 
 
 

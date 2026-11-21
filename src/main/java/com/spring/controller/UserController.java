@@ -1,6 +1,7 @@
 package com.spring.controller;
 
 import cn.dev33.satoken.annotation.SaCheckRole;
+import cn.dev33.satoken.stp.StpUtil;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.spring.Service.UserService;
@@ -44,10 +45,19 @@ public class UserController {
        return Result.ok();
    }
 
-    @SaCheckRole("admin")
    @Operation(summary = "修改用户")
    @PutMapping
     public Result updateUser(@RequestBody @Valid User user){
+       // 数据级鉴权：admin 能改任何人，普通用户只能改自己
+       String loginId = StpUtil.getLoginIdAsString();
+       boolean isAdmin = StpUtil.hasRole("admin");
+       if (!isAdmin && !loginId.equals(user.getUserId())) {
+           return Result.error(403, "只能修改自己的数据");
+       }
+       // 普通用户改自己时不允许改 role，否则可以把自己提成管理员
+       if (!isAdmin) {
+           user.setRole(null);
+       }
        userService.updateUser(user);   // 同上
        return Result.ok();
    }

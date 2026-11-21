@@ -1,6 +1,8 @@
 package com.spring.controller;
 
 import cn.dev33.satoken.exception.NotLoginException;
+import cn.dev33.satoken.exception.NotPermissionException;
+import cn.dev33.satoken.exception.NotRoleException;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -68,6 +70,12 @@ public class ExceptionAdvice {
     @ExceptionHandler(NotLoginException.class)
     public Result<?> handleNotLoginException(NotLoginException e) {
         return Result.error(401, "未登录或登录已过期，请重新登录");
+    }
+
+    /** 已登录，但角色/权限不够（@SaCheckRole / @SaCheckPermission 校验失败） */
+    @ExceptionHandler({NotRoleException.class, NotPermissionException.class})
+    public Result<?> handleNoPermission(Exception e) {
+        return Result.error(ResultCode.FORBIDDEN);
     }
 
     /** 访问了不存在的静态资源或接口，返回 404 而不是被兜底成 500 */

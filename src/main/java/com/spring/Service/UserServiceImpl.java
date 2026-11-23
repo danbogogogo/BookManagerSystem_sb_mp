@@ -96,5 +96,10 @@ private UserMapper userMapper;
         StpUtil.login(userId);
     }
 
+    public void updateSelf(User user) {
+
+
+    }
+
 
 }

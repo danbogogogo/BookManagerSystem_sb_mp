@@ -40,6 +40,8 @@ public class User {
     @Min(value = 0, message = "借阅数量不能是负数")
     private Integer borrowNum;
 
+
+    private String role;
     /**
      * 密码：前端能传进来（注册/改密码），但查询用户时不会返回给前端。
      * 现在暂时存明文，等熟悉了整个流程再换成 BCrypt 加密。

@@ -1,6 +1,8 @@
 package com.spring.controller;
 
 import cn.dev33.satoken.exception.NotLoginException;
+import cn.dev33.satoken.exception.NotPermissionException;
+import cn.dev33.satoken.exception.NotRoleException;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,6 +30,8 @@ public class ExceptionAdvice {
 
     private static final Logger log = LoggerFactory.getLogger(ExceptionAdvice.class);
 
+
+
     /** @RequestBody + @Valid 校验失败 */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public Result<?> handleValidException(MethodArgumentNotValidException e) {
@@ -52,6 +56,26 @@ public class ExceptionAdvice {
         return Result.error(400, "请求体格式错误，请检查 JSON");
     }
 
+    /** 未登录 / token 无效 / token 过期（重启服务后内存会话清空也会走到这里） */
+    @ExceptionHandler(NotLoginException.class)
+    public Result<?> handleNotLogin(NotLoginException e) {
+        return Result.error(401, "未登录或登录已过期，请重新登录");
+    }
+
+    /** 权限不足：@SaCheckPermission 校验失败 */
+    @ExceptionHandler(NotPermissionException.class)
+    public Result<?> handleNotPermission(NotPermissionException e) {
+        return Result.error(ResultCode.FORBIDDEN);
+    }
+
+    /** 角色不足：@SaCheckRole 校验失败 */
+    @ExceptionHandler(NotRoleException.class)
+    public Result<?> handleNotRole(NotRoleException e) {
+        return Result.error(ResultCode.FORBIDDEN);
+    }
+
+
+
     /** 少传了必要的查询参数，例如 DELETE /book 没带 id */
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public Result<?> handleMissingParam(MissingServletRequestParameterException e) {
@@ -64,11 +88,7 @@ public class ExceptionAdvice {
         return Result.error(400, e.getMessage());
     }
 
-    /** 未登录 / token 过期 */
-    @ExceptionHandler(NotLoginException.class)
-    public Result<?> handleNotLoginException(NotLoginException e) {
-        return Result.error(401, "未登录或登录已过期，请重新登录");
-    }
+
 
     /** 访问了不存在的静态资源或接口，返回 404 而不是被兜底成 500 */
     @ExceptionHandler(NoResourceFoundException.class)

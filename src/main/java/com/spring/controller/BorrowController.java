@@ -1,5 +1,6 @@
 package com.spring.controller;
 
+import cn.dev33.satoken.stp.StpUtil;
 import com.spring.Service.BorrowService;
 import com.spring.dto.BorrowRequest;
 import com.spring.pojo.Book;
@@ -21,16 +22,26 @@ public class BorrowController {
     @Autowired
     private BorrowService borrowService;
 
+
+    private boolean canOperate(String userId){
+        return StpUtil.hasRole("admin")||StpUtil.getLoginIdAsString().equals(userId);
+    }
     @Operation(summary = "借书")
     @PostMapping
-    public Result borrowBook(@RequestBody @Valid BorrowRequest request) {
+    public Result<String> borrowBook(@RequestBody @Valid BorrowRequest request) {
+        if(!canOperate(request.getUserId())){
+            throw new BusinessException("不要操作其他人数据,你没有该权限");
+        }
         borrowService.borrowBook(request.getUserId(), request.getBookId());
         return Result.ok();     // 失败由 BusinessException + ExceptionAdvice 统一返回
     }
 
     @Operation(summary = "还书")
     @PostMapping("/return")
-    public Result returnBook(@RequestBody @Valid BorrowRequest request) {
+    public Result<String> returnBook(@RequestBody @Valid BorrowRequest request) {
+        if(!canOperate(request.getUserId())){
+            throw new BusinessException("不要操作其他人数据,你没有该权限");
+        }
         borrowService.returnBook(request.getUserId(), request.getBookId());
         return Result.ok();
     }

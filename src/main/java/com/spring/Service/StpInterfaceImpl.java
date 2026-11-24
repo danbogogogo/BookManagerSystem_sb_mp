@@ -1,6 +1,8 @@
 package com.spring.Service;
 
 import cn.dev33.satoken.stp.StpInterface;
+import com.spring.pojo.User;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -9,9 +11,14 @@ import java.util.List;
 
 @Component
 public class StpInterfaceImpl implements StpInterface {
+
+    @Autowired
+    private UserService userService;
     @Override
     public List<String> getPermissionList(Object loginId, String loginType) {
-        if(loginId.equals("admin")){
+        User user = userService.getById(String.valueOf(loginId));
+        String role = user == null ? null : user.getRole();
+        if ("admin".equals(role)) {
             List<String> listAdmin = new ArrayList<String>();
             listAdmin.add("100");
             listAdmin.add("user.add");
@@ -19,16 +26,14 @@ public class StpInterfaceImpl implements StpInterface {
             listAdmin.add("user.get");
             listAdmin.add("user.delete");
             return listAdmin;
-        }else{
+        } else if ("user".equals(role)) {
             List<String> listUser = new ArrayList<String>();
             listUser.add("101");
             listUser.add("user.get");
             listUser.add("art.*");
             return listUser;
         }
-        // 本 list 仅做模拟，实际项目中要根据具体业务逻辑来查询权限
-
-
+        return List.of();
     }
 
     /**
@@ -36,12 +41,10 @@ public class StpInterfaceImpl implements StpInterface {
      */
     @Override
     public List<String> getRoleList(Object loginId, String loginType) {
-        if(loginId.equals("100")){
+        User user = userService.getById(String.valueOf(loginId));
+        if (user != null && "admin".equals(user.getRole())) {
             return List.of("admin");
-        }else{
-            return List.of("user");
         }
-        // 本 list 仅做模拟，实际项目中要根据具体业务逻辑来查询角色
-
+        return List.of("user");
     }
 }

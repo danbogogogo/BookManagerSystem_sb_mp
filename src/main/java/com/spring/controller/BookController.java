@@ -55,6 +55,7 @@ public class BookController {
     public Result<Book> getBookById(@PathVariable @NotBlank(message = "id不能为空") String id) {
         return Result.ok(bookService.getBookById(id));   // service 内不存在会抛异常
     }
+
     @Operation(summary = "查询图书列表")
     @GetMapping("/list")
     public Result<List<Book>> list() {

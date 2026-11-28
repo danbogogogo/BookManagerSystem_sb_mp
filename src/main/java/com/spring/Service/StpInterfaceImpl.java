@@ -11,29 +11,25 @@ import java.util.List;
 
 @Component
 public class StpInterfaceImpl implements StpInterface {
-
+//逻辑大概就是拿到用户的id然后从数据库里拿到这个用户的role,什么role给什么权限和
     @Autowired
     private UserService userService;
     @Override
     public List<String> getPermissionList(Object loginId, String loginType) {
-        User user = userService.getById(String.valueOf(loginId));
+       User user=userService.getById(String.valueOf(loginId));
         String role = user == null ? null : user.getRole();
-        if ("admin".equals(role)) {
-            List<String> listAdmin = new ArrayList<String>();
-            listAdmin.add("100");
-            listAdmin.add("user.add");
-            listAdmin.add("user.update");
-            listAdmin.add("user.get");
-            listAdmin.add("user.delete");
-            return listAdmin;
-        } else if ("user".equals(role)) {
-            List<String> listUser = new ArrayList<String>();
-            listUser.add("101");
-            listUser.add("user.get");
-            listUser.add("art.*");
-            return listUser;
-        }
-        return List.of();
+        List<String> list = new ArrayList<String>();
+       if("admin".equals(role)){
+           list.add("user.add");
+           list.add("user.update");
+           list.add("user.get");
+           list.add("user.delete");
+           return list;
+       }else if("user".equals(role)){
+           list.add("user.get");
+           return list;
+       }
+       return list;
     }
 
     /**
@@ -41,10 +37,14 @@ public class StpInterfaceImpl implements StpInterface {
      */
     @Override
     public List<String> getRoleList(Object loginId, String loginType) {
-        User user = userService.getById(String.valueOf(loginId));
-        if (user != null && "admin".equals(user.getRole())) {
-            return List.of("admin");
+        List<String> list = new ArrayList<String>();
+        User user=userService.getById((String)loginId);
+        String role = user == null ? null : user.getRole();
+        if("admin".equals(role)){
+            list.add("admin");
+        }else if("user".equals(role)){
+            list.add("user");
         }
-        return List.of("user");
+        return list;
     }
 }

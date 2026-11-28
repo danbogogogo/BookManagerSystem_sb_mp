@@ -49,6 +49,9 @@ public class BorrowController {
     @Operation(summary = "查询某用户当前借阅的图书")
     @GetMapping("/user/{userId}")
     public Result<List<Book>> listByUser(@PathVariable String userId) {
+        if(!canOperate(userId)){
+            throw new BusinessException("不要操作其他人数据,你没有该权限");
+        }
         return Result.ok(borrowService.listBorrowedBooks(userId));
     }
 }

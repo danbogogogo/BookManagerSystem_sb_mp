@@ -25,6 +25,9 @@ Spring Boot + MyBatis-Plus + Sa-Token 的练手项目：图书增删改查、借
 
 ## 快速开始（3 步）
 
+准备工作：装好 **JDK 17** 和 **MySQL 8.0**。Maven 不用自己装——仓库里带了 Maven Wrapper，
+第一次运行 `mvnw` 会自动下载 Maven（已有 Maven 也可以直接用 `mvn`）。
+
 ### 1. 建库建表 + 初始数据
 
 ```bash
@@ -49,20 +52,18 @@ spring:
 ### 3. 启动
 
 ```bash
-mvn spring-boot:run
+# Windows
+mvnw.cmd spring-boot:run
+# macOS / Linux
+./mvnw spring-boot:run
 ```
+
+（已经装了 Maven 的话，`mvn spring-boot:run` 等价。想直接打包：`mvnw.cmd -DskipTests package` 然后 `java -jar target\BookManagerSystem_sb_mp-0.0.1-SNAPSHOT.jar`。）
 
 浏览器打开 <http://localhost:8080>。
 
 用 IDEA：`File → Open` 选 `pom.xml`（以项目方式打开），等 Maven 依赖下载完，
 运行 `com.spring.bookmanagersystem_sb_mp.BookManagerSystemSbMpApplication`。
-
-也可以先打包再运行：
-
-```bash
-mvn -DskipTests package
-java -jar target/BookManagerSystem_sb_mp-0.0.1-SNAPSHOT.jar
-```
 
 ## 初始账号
 

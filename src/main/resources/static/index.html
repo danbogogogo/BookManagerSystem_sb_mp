@@ -44,9 +44,11 @@
 
     <nav class="tabs">
         <button class="tab active" data-tab="books">图书管理</button>
-        <button class="tab" data-tab="users">用户管理</button>
+        <!-- data-perm：这个入口需要什么能力，由 app.js 的 ABILITIES 表统一判定；
+             hidden 是故意的「默认不可见」，等 /myInfo 拿到角色后由 applyPermissions() 决定谁可以看见 -->
+        <button class="tab hidden" data-tab="users" data-perm="user.list">用户管理</button>
         <button class="tab" data-tab="mine">我的借阅</button>
-        <button class="tab" data-tab="checks">后端自检</button>
+        <button class="tab hidden" data-tab="checks" data-perm="check.run">后端自检</button>
     </nav>
 
     <main class="content">
@@ -57,7 +59,7 @@
                 <input id="book-search" type="search" placeholder="按书名或作者筛选…">
                 <div class="toolbar-actions">
                     <button id="book-refresh" class="btn">刷新</button>
-                    <button id="book-add-btn" class="btn btn-primary">＋ 新增图书</button>
+                    <button id="book-add-btn" class="btn btn-primary hidden" data-perm="book.add">＋ 新增图书</button>
                 </div>
             </div>
 
@@ -84,7 +86,7 @@
                 <input id="user-search" type="search" placeholder="按姓名或手机号筛选…">
                 <div class="toolbar-actions">
                     <button id="user-refresh" class="btn">刷新</button>
-                    <button id="user-add-btn" class="btn btn-primary">＋ 新增用户</button>
+                    <button id="user-add-btn" class="btn btn-primary hidden" data-perm="user.add">＋ 新增用户</button>
                 </div>
             </div>
 

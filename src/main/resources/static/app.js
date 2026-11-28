@@ -1,13 +1,15 @@
 /**
  * 图书管理系统 —— 前端逻辑（原生 JS，无框架、无构建）
  *
- * 四个约定，看懂这四条就懂了整个文件：
+ * 五个约定，看懂这五条就懂了整个文件：
  *   1. 所有请求都走 request()，它统一加 satoken 请求头、统一解析 {code,message,data}、
  *      统一处理 401 跳登录。业务代码里不要再直接写 fetch。
  *   2. 后端成功返回 code=200，业务错误是 code=400/401，所以判断只看 code，不看 HTTP 状态。
  *   3. 页面不用框架，靠「重新拉一遍列表 + 整块 innerHTML 重绘」保证数据和后端一致，
  *      数据量小时这样最简单、最不容易出现状态不同步。
  *   4. 「后端自检」页会真实走一遍增删改借还，跑完自动清理，用来随时定位后端坏在哪。
+ *   5. 前端只做「展示控制」：谁能看到哪个按钮由 ABILITIES 表 + can() 决定；
+ *      真正能不能做，永远由后端的 @SaCheckRole 说话，前端判断只是体验，不是安全边界。
  */
 
 /* ==================== 常量 & 状态 ==================== */
@@ -23,7 +25,44 @@ const state = {
     myBooks: [],
     editingBook: null,   // null 表示新增
     editingUser: null,
+    me: null,            // /myInfo 返回的当前登录用户（id、姓名、role 都在里面）
+    role: 'user',        // 角色只信任后端；没拿到之前一律当最小权限 user
 };
+
+/* ==================== 权限 ==================== */
+
+/**
+ * 「入口 / 按钮 → 需要什么角色」的唯一映射表。
+ * 增权限、改权限都只改这张表，不要在各个 render 函数里散落 if (role === 'admin')。
+ * 键名 = HTML 里的 data-perm，值 = 允许看到它的角色列表。
+ */
+const ABILITIES = {
+    'book.add': ['admin'],
+    'book.edit': ['admin'],
+    'book.delete': ['admin'],
+    'user.list': ['admin'],     // 用户管理页签（后端 /user/list 也限管理员）
+    'user.add': ['admin'],
+    'user.edit': ['admin'],
+    'user.delete': ['admin'],
+    'check.run': ['admin'],     // 后端自检会调管理员接口，普通用户打开只会全红
+};
+
+const ROLE_LABELS = { admin: '管理员', user: '普通用户' };
+
+/** 当前登录用户是否具备某个能力；表里没声明的能力 = 谁都不给（fail-closed） */
+function can(action) {
+    return (ABILITIES[action] || []).includes(state.role);
+}
+
+/**
+ * 统一显隐：页面里凡是带 data-perm 的元素，一次性按当前角色刷新。
+ * 新增按钮只要在 DOM 里声明 data-perm，不用改这里，也不用在每个 render 里手写判断。
+ */
+function applyPermissions() {
+    document.querySelectorAll('[data-perm]').forEach((el) => {
+        el.classList.toggle('hidden', !can(el.dataset.perm));
+    });
+}
 
 /* ==================== 小工具 ==================== */
 
@@ -131,6 +170,9 @@ function saveLogin(token, userId) {
 function clearLogin() {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
+    // 角色必须跟着登录态一起清掉，否则换账号登录会短暂沿用上一个人的权限
+    state.me = null;
+    state.role = 'user';
 }
 
 function renderLogin() {
@@ -139,10 +181,35 @@ function renderLogin() {
     $('#login-password').value = '';
 }
 
-function renderApp() {
+/** 顶栏显示「姓名（用户 ID）· 角色」，没有 /myInfo 数据时退化成只显示 ID */
+function userLabel() {
+    const id = currentUserId();
+    if (!state.me) return id;
+    const name = state.me.userName ? `${state.me.userName}（${id}）` : id;
+    return `${name} · ${ROLE_LABELS[state.role] || state.role}`;
+}
+
+/**
+ * 进入主界面。顺序很关键：
+ * 先拿 /myInfo 确定「我是谁、我是什么角色」→ 再按角色刷一遍显隐 → 最后才渲染页签，
+ * 这样普通用户不会先闪一下管理员按钮再消失。
+ */
+async function enterApp() {
+    try {
+        state.me = await request('/myInfo');
+        state.role = (state.me && state.me.role) ? state.me.role : 'user';
+    } catch (e) {
+        state.me = null;
+        state.role = 'user';
+        // 401 时 request() 已经把界面退回登录页并清掉了 token，这里不用再弹提示
+        if (!localStorage.getItem(TOKEN_KEY)) return;
+        toast('获取当前用户信息失败：' + e.message);
+    }
+
+    applyPermissions();
+    $('#current-user').textContent = '当前用户：' + userLabel();
     $('#login-view').classList.add('hidden');
     $('#app-view').classList.remove('hidden');
-    $('#current-user').textContent = '当前用户：' + currentUserId();
     switchTab('books');
 }
 
@@ -155,7 +222,17 @@ const TAB_LOADERS = {
     checks: { panel: '#tab-checks', load: async () => renderChecks([]) },
 };
 
+/** 有权限门禁的页签：按钮藏起来只是看不见，这里再挡一次，防止控制台里直接 switchTab('users') */
+const TAB_PERMS = {
+    users: 'user.list',
+    checks: 'check.run',
+};
+
 function switchTab(name) {
+    if (TAB_PERMS[name] && !can(TAB_PERMS[name])) {
+        toast('没有权限访问该页签');
+        return;
+    }
     document.querySelectorAll('.tab').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.tab === name);
     });
@@ -206,12 +283,15 @@ function renderBooks() {
             <td><span class="tag ${borrowed ? 'tag-out' : 'tag-in'}">${borrowed ? '已借出' : '在馆'}</span></td>
             <td>${borrowed ? esc(book.userId) : '-'}</td>
             <td class="ops">
-                <button class="btn" data-act="edit-book" data-id="${esc(book.id)}">编辑</button>
-                <button class="btn btn-danger" data-act="del-book" data-id="${esc(book.id)}">删除</button>
+                <button class="btn hidden" data-perm="book.edit" data-act="edit-book" data-id="${esc(book.id)}">编辑</button>
+                <button class="btn btn-danger hidden" data-perm="book.delete" data-act="del-book" data-id="${esc(book.id)}">删除</button>
                 ${actionButton}
             </td>
         </tr>`;
     }).join('');
+
+    // 行内按钮是刚拼出来的，必须再刷一次权限（applyPermissions 会按 data-perm 决定显隐）
+    applyPermissions();
 }
 
 function openBookDialog(book) {
@@ -299,22 +379,30 @@ function renderUsers() {
     });
 
     const tbody = $('#user-tbody');
+    const me = currentUserId();
     if (rows.length === 0) {
         tbody.innerHTML = '<tr><td colspan="6" class="empty">暂无数据</td></tr>';
         return;
     }
 
-    tbody.innerHTML = rows.map((user) => `<tr>
+    tbody.innerHTML = rows.map((user) => {
+        // 「上下文不满足」和「没有能力」是两回事：管理员能删人，但不能删自己，所以这里是禁用而不是隐藏
+        const isSelf = user.userId === me;
+        const selfTip = isSelf ? ' disabled title="不能删除当前登录账号"' : '';
+        return `<tr>
         <td>${esc(user.userId)}</td>
         <td>${esc(user.userName)}</td>
         <td>${esc(user.phoneNum)}</td>
         <td>${esc(user.age === null || user.age === undefined ? '-' : user.age)}</td>
         <td>${esc(user.borrowNum === null || user.borrowNum === undefined ? 0 : user.borrowNum)}</td>
         <td class="ops">
-            <button class="btn" data-act="edit-user" data-id="${esc(user.userId)}">编辑</button>
-            <button class="btn btn-danger" data-act="del-user" data-id="${esc(user.userId)}">删除</button>
+            <button class="btn hidden" data-perm="user.edit" data-act="edit-user" data-id="${esc(user.userId)}">编辑</button>
+            <button class="btn btn-danger hidden" data-perm="user.delete" data-act="del-user" data-id="${esc(user.userId)}"${selfTip}>删除</button>
         </td>
-    </tr>`).join('');
+    </tr>`;
+    }).join('');
+
+    applyPermissions();
 }
 
 function openUserDialog(user) {
@@ -616,7 +704,7 @@ async function handleLogin(event) {
             body: new URLSearchParams({ userId, password }),
         });
         saveLogin(token, userId);
-        renderApp();
+        await enterApp();
     } catch (e) {
         errorBox.textContent = e.message;
     }
@@ -747,7 +835,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderChecks([]);
     // 本地还留着 token 就直接进主界面（token 可能已过期，第一次请求返回 401 会自动退回登录页）
     if (localStorage.getItem(TOKEN_KEY)) {
-        renderApp();
+        enterApp();
     } else {
         renderLogin();
     }

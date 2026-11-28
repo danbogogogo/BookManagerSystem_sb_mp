@@ -55,6 +55,11 @@ private UserMapper userMapper;
                 throw new BusinessException("该学生不存在");
 
             }else{
+                // role 不是普通资料，只有管理员能改：普通用户即使在请求体里塞 role=admin，
+                // 这里也会把它抹成 null；MyBatis-Plus 默认跳过 null 字段，等于这一列完全不写。
+                if (!StpUtil.hasRole("admin")) {
+                    user.setRole(null);
+                }
                 this.updateById(user);
                 return true;
             }

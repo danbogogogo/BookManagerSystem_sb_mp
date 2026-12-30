@@ -36,6 +36,14 @@ public class Book {
     @Schema(description = "当前借阅人ID，null表示在馆可借", example = "1001", nullable = true)
     private String userId;
 
+    @Schema(description = "标签，逗号分隔，供 Agent 粗召回与精排使用", example = "高数,复习,习题", nullable = true)
+    @Size(max = 200, message = "标签长度不能超过200")
+    private String tags;
+
+    @Schema(description = "图书简介，供 Agent 理解定位与推荐理由", example = "适合基础一般、冲刺期末高分的学生刷题巩固", nullable = true)
+    @Size(max = 500, message = "图书简介长度不能超过500")
+    private String description;
+
 
 
 

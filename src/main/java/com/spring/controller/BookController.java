@@ -2,7 +2,9 @@ package com.spring.controller;
 
 
 import cn.dev33.satoken.annotation.SaCheckRole;
+import com.spring.Service.AgentToolService;
 import com.spring.Service.BookService;
+import com.spring.dto.BookCandidateDTO;
 import com.spring.pojo.Book;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -23,6 +25,9 @@ public class BookController {
 
     @Autowired
     private BookService bookService;
+
+    @Autowired
+    private AgentToolService agentToolService;
 
 
      @SaCheckRole("admin")
@@ -60,6 +65,12 @@ public class BookController {
     @GetMapping("/list")
     public Result<List<Book>> list() {
         return Result.ok(bookService.list());
+    }
+
+    @Operation(summary = "按关键词粗召回图书（最多20本，供调试/Agent使用）")
+    @GetMapping("/search")
+    public Result<List<BookCandidateDTO>> search(@RequestParam(required = false) String keyword) {
+        return Result.ok(agentToolService.searchBooks(keyword));
     }
 
 }
